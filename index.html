@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ご注文</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#141a17;--sub:#5f6b66;--line:#e3e7e5;--soft:#f3f5f4;--g:#06c755;--o:#f5860f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif}
+button{font:inherit;cursor:pointer}
+.app{min-height:100%;display:flex;flex-direction:column;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:40px 0 6px}
+h1{margin:0;text-align:center;font-size:22px}
+.big{padding:18px 0;transition:opacity .2s}
+.big.off{opacity:.3;pointer-events:none}
+.ctr{display:flex;align-items:flex-start;justify-content:center;gap:10px;width:100%}
+.ctr button{width:clamp(66px,20vw,80px);height:clamp(66px,20vw,80px);border-radius:12px;border:0;background:var(--o);color:#fff;font-size:40px;line-height:1;font-weight:700;flex:none}
+.ctr button:active{background:#d96f00}
+.ctr button:disabled{opacity:.3}
+.num{flex:1;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.num input{width:100%;height:clamp(66px,20vw,80px);text-align:center;border:2px solid #b9c1be;border-radius:12px;background:#fff;color:var(--ink);font:700 clamp(34px,10vw,44px) "Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;padding:0}
+.num input:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px #06c75533}
+.num span{color:var(--sub);font-size:15px}
+.sub{border-top:1px solid var(--line);padding-top:12px}
+.opt{display:flex;margin:0 0 10px}
+.opt button{min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);font-size:14px;font-weight:500}
+.opt button[aria-pressed=true]{border-color:var(--g);background:#e6f9ee;color:#05a648;font-weight:700}
+label{font-size:13px;color:var(--sub);margin:2px 0 4px;display:block}
+textarea{width:100%;min-height:56px;resize:vertical;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:16px "Noto Sans JP",sans-serif;background:var(--soft);color:var(--ink);margin:0 0 10px}
+.go{border:0;background:var(--g);color:#fff;border-radius:14px;min-height:56px;font-size:18px;font-weight:700;width:100%}
+.go:disabled{background:var(--line);color:var(--sub)}
+#msg{text-align:center;font-size:14px;color:#c0392b;min-height:1.4em;margin:6px 0 0}
+.done{position:fixed;inset:0;background:#fff;display:none;place-items:center;text-align:center;padding:24px}
+.done.on{display:grid}.done b{display:block;font-size:22px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hero">
+    <h1>本数を入力してください</h1>
+    <div class="big" id="big"><div class="ctr">
+      <button id="minus" aria-label="50本減らす">−</button>
+      <div class="num"><input id="n" inputmode="numeric" value="0" aria-label="本数（直接入力できます）"><span>本</span></div>
+      <button id="plus" aria-label="50本増やす">＋</button>
+    </div></div>
+  </div>
+  <div class="sub">
+    <div class="opt"><button id="kaishu" aria-pressed="false">回収のみ</button></div>
+    <label for="memo">メッセージ（その他・ご要望など）</label>
+    <textarea id="memo" placeholder="例：次回は臨時休業となります"></textarea>
+  </div>
+  <button class="go" id="send">送信</button>
+  <p id="msg" role="status"></p>
+</div>
+<div class="done" id="done"><div><b>送信しました</b>トーク画面をご確認ください。</div></div>
+
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script>
+{
+// ▼ LINE Developers で発行された LIFF ID をここに貼り付けてください
+const LIFF_ID = "ここにLIFF_IDを貼り付け";
+
+const STEP = 50, MAX = 9950, KEY = "lastOrder";
+const $ = id => document.getElementById(id);
+let n = 0, kaishu = false, ready = false;
+
+try { const s = localStorage.getItem(KEY); if (s) n = +s || 0; } catch (_) {}
+
+function show() {
+  if (document.activeElement !== $("n")) $("n").value = n;
+  $("minus").disabled = n <= 0;
+  $("plus").disabled = n >= MAX;
+  $("big").classList.toggle("off", kaishu);
+  $("kaishu").setAttribute("aria-pressed", kaishu);
+  $("send").disabled = !ready || !(n > 0 || kaishu || $("memo").value.trim());
+}
+function err(t) { $("msg").textContent = t; }
+
+$("minus").onclick = () => { n = Math.max(0, n - STEP); show(); };
+$("plus").onclick  = () => { n = Math.min(MAX, n + STEP); show(); };
+$("kaishu").onclick = () => { kaishu = !kaishu; show(); };
+$("memo").oninput = show;
+$("n").addEventListener("focus", e => e.target.select());
+$("n").addEventListener("input", e => { n = Math.min(MAX, +e.target.value.replace(/[^\d]/g, "") || 0); show(); });
+$("n").addEventListener("change", e => { n = Math.min(MAX, Math.round(n / STEP) * STEP); e.target.value = n; show(); });
+
+function buildMessage() {
+  const L = ["【ご注文】"];
+  if (kaishu) L.push("回収のみ");
+  else if (n > 0) L.push(`${n.toLocaleString()}本`);
+  const memo = $("memo").value.trim();
+  if (memo) L.push(memo);
+  return L.join("\n");
+}
+
+$("send").onclick = async () => {
+  err("");
+  $("send").disabled = true;
+  try {
+    // トークへ送信する権限がまだなければ、許可画面を出す
+    if (liff.permission) {
+      const p = await liff.permission.query("chat_message.write");
+      if (p.state === "prompt") await liff.permission.requestAll();
+    }
+    await liff.sendMessages([{ type: "text", text: buildMessage() }]);
+    if (!kaishu && n > 0) { try { localStorage.setItem(KEY, n); } catch (_) {} }
+    $("done").classList.add("on");
+    setTimeout(() => liff.closeWindow(), 1200);
+  } catch (e) {
+    err("送信できませんでした。もう一度お試しください。");
+    show();
+  }
+};
+
+show();
+if (typeof liff === "undefined") {
+  err("LINEの部品を読み込めませんでした。LINEアプリのメニューから開いてください。");
+} else liff.init({ liffId: LIFF_ID })
+  .then(() => {
+    if (!liff.isInClient()) {
+      err("LINEアプリの公式アカウントのメニューから開いてください。");
+      return;
+    }
+    ready = true;
+    show();
+  })
+  .catch(() => err("読み込みに失敗しました。画面を閉じて開き直してください。"));
+}
+</script>
+</body>
+</html>
