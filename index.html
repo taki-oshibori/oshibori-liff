@@ -110,7 +110,8 @@ $("send").onclick = async () => {
     $("done").classList.add("on");
     setTimeout(() => liff.closeWindow(), 1200);
   } catch (e) {
-    err("送信できませんでした。もう一度お試しください。");
+    const d = e ? [e.code, e.message].filter(Boolean).join(" / ") : "";
+    err("送信できませんでした。もう一度お試しください。" + (d ? "（" + d + "）" : ""));
     show();
   }
 };
