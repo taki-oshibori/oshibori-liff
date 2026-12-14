@@ -2,15 +2,15 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ご注文</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#fff;--ink:#141a17;--sub:#5f6b66;--line:#e3e7e5;--soft:#f3f5f4;--g:#06c755;--o:#f5860f}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%}
+html,body{height:100%;touch-action:manipulation}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif}
-button{font:inherit;cursor:pointer}
+button{font:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .app{min-height:100%;display:flex;flex-direction:column;padding:20px 20px calc(20px + env(safe-area-inset-bottom))}
 .hero{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:40px 0 6px}
 h1{margin:0;text-align:center;font-size:22px}
@@ -24,6 +24,10 @@ h1{margin:0;text-align:center;font-size:22px}
 .num input{width:100%;height:clamp(66px,20vw,80px);text-align:center;border:2px solid #b9c1be;border-radius:12px;background:#fff;color:var(--ink);font:700 clamp(34px,10vw,44px) "Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;padding:0}
 .num input:focus{outline:none;border-color:var(--g);box-shadow:0 0 0 3px #06c75533}
 .num span{color:var(--sub);font-size:15px}
+.rst{display:flex;justify-content:center;margin-top:14px}
+.rst button{min-height:40px;padding:0 20px;border-radius:20px;border:1.5px solid #b9c1be;background:#fff;color:var(--sub);font-size:14px;font-weight:500}
+.rst button:active{background:var(--soft)}
+.rst button:disabled{opacity:.35}
 .sub{border-top:1px solid var(--line);padding-top:12px}
 .opt{display:flex;margin:0 0 10px}
 .opt button{min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--line);background:var(--soft);color:var(--ink);font-size:14px;font-weight:500}
@@ -47,7 +51,8 @@ textarea{width:100%;min-height:56px;resize:vertical;border:1.5px solid var(--lin
       <button id="minus" aria-label="50本減らす">−</button>
       <div class="num"><input id="n" inputmode="numeric" value="0" aria-label="本数（直接入力できます）"><span>本</span></div>
       <button id="plus" aria-label="50本増やす">＋</button>
-    </div></div>
+    </div>
+    <div class="rst"><button id="reset">0本にリセット</button></div></div>
   </div>
   <div class="sub">
     <div class="opt"><button id="kaishu" aria-pressed="false">回収のみ</button></div>
@@ -76,6 +81,7 @@ function show() {
   if (document.activeElement !== $("n")) $("n").value = n;
   $("minus").disabled = n <= 0;
   $("plus").disabled = n >= MAX;
+  $("reset").disabled = n <= 0;
   $("big").classList.toggle("off", kaishu);
   $("kaishu").setAttribute("aria-pressed", kaishu);
   $("send").disabled = !ready || !(n > 0 || kaishu || $("memo").value.trim());
@@ -84,6 +90,7 @@ function err(t) { $("msg").textContent = t; }
 
 $("minus").onclick = () => { n = Math.max(0, n - STEP); show(); };
 $("plus").onclick  = () => { n = Math.min(MAX, n + STEP); show(); };
+$("reset").onclick = () => { n = 0; try { localStorage.removeItem(KEY); } catch (_) {} show(); };
 $("kaishu").onclick = () => { kaishu = !kaishu; show(); };
 $("memo").oninput = show;
 $("n").addEventListener("focus", e => e.target.select());
