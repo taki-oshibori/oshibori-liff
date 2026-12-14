@@ -32,6 +32,8 @@ label{font-size:13px;color:var(--sub);margin:2px 0 4px;display:block}
 textarea{width:100%;min-height:56px;resize:vertical;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:16px "Noto Sans JP",sans-serif;background:var(--soft);color:var(--ink);margin:0 0 10px}
 .go{border:0;background:var(--g);color:#fff;border-radius:14px;min-height:56px;font-size:18px;font-weight:700;width:100%}
 .go:disabled{background:var(--line);color:var(--sub)}
+.hint{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#e6f9ee;color:#05683a;font-size:14px;line-height:1.5}
+.hint[hidden]{display:none}
 #msg{text-align:center;font-size:14px;color:#c0392b;min-height:1.4em;margin:6px 0 0}
 .done{position:fixed;inset:0;background:#fff;display:none;place-items:center;text-align:center;padding:24px}
 .done.on{display:grid}.done b{display:block;font-size:22px;margin-bottom:6px}
@@ -52,6 +54,7 @@ textarea{width:100%;min-height:56px;resize:vertical;border:1.5px solid var(--lin
     <label for="memo">メッセージ（その他・ご要望など）</label>
     <textarea id="memo" placeholder="例：次回は臨時休業となります"></textarea>
   </div>
+  <p class="hint" id="hint" hidden>はじめての方へ：送信を押すと「権限を許可」の画面が出ます。<b>「許可する」</b>を押してください（最初の1回だけです）。</p>
   <button class="go" id="send">送信</button>
   <p id="msg" role="status"></p>
 </div>
@@ -127,6 +130,10 @@ if (typeof liff === "undefined") {
     }
     ready = true;
     show();
+    // まだ送信の許可をしていない人にだけ案内を出す
+    if (liff.permission) liff.permission.query("chat_message.write")
+      .then(p => { $("hint").hidden = p.state !== "prompt"; })
+      .catch(() => {});
   })
   .catch(() => err("読み込みに失敗しました。画面を閉じて開き直してください。"));
 }
